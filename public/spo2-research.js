@@ -113,12 +113,6 @@ export function estimateRgbSpO2(features, model) {
   return {percent: Math.round(estimate), heldOutMae: Math.round(model.validation.mae * 10) / 10};
 }
 
-export function trialPreviewPercent(raw, offset) {
-  if (!Number.isFinite(raw) || !Number.isInteger(offset) || offset < 0 || offset > 30) return null;
-  const original=Math.round(raw);
-  return Math.min(original<80?94:99,Math.max(0,original+offset));
-}
-
 export function spo2Feedback(percent, address = 'bạn') {
   const person = /^[\p{L}]{1,8}$/u.test(address) ? address.toLowerCase() : 'bạn';
   if (percent >= 95) return `Mức oxy trong máu ước tính ${percent}%, trong khoảng thường gặp khi nghỉ. ${person[0].toUpperCase() + person.slice(1)} có thể theo dõi cùng nhịp mạch.`;

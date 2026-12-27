@@ -16,7 +16,7 @@ try{
   const stream=source.captureStream(10);const track=stream.getVideoTracks()[0];
   track.getCapabilities=()=>({torch:true});track.applyConstraints=async()=>{};
   navigator.mediaDevices.getUserMedia=async()=>stream;
-  const card=mountCameraPulse({post:async()=>({}),onResponse:text=>window.pulseSpeech.push(text),showCalibrationPreview:true});
+  const card=mountCameraPulse({post:async()=>({}),onResponse:text=>window.pulseSpeech.push(text)});
   document.querySelector('#camera-test').append(card);
   window.stopPulseFixture=()=>{clearInterval(timer);stream.getTracks().forEach(item=>item.stop());};
  });
@@ -25,13 +25,7 @@ try{
  const result=await page.evaluate(()=>({bpm:Number(document.querySelector('[data-bpm]').textContent),spo2:Number(document.querySelector('[data-spo2-value]').textContent),spoken:window.pulseSpeech,canReplay:!document.querySelector('[data-read-result]').hidden,cameraHidden:document.querySelector('.camera-pulse video').hidden}));
  assert.ok(Math.abs(result.bpm-72)<=3,JSON.stringify(result));
  assert.ok(result.spo2>=70&&result.spo2<=100,JSON.stringify(result));
- assert.equal(await page.locator('[data-spo2-trial]').isVisible(),true);
- assert.equal(await page.locator('[data-spo2-trial]').getAttribute('open'),'');
- assert.equal(await page.locator('[data-trial-raw]').textContent(),`${result.spo2}%`);
- assert.equal(await page.locator('[data-trial-adjusted]').textContent(),`${Math.min(result.spo2<80?94:99,result.spo2+11)}%`);
- await page.locator('[data-trial-offset]').evaluate(input=>{input.value='30';input.dispatchEvent(new Event('input',{bubbles:true}));});
- assert.equal(await page.locator('[data-trial-adjusted]').textContent(),`${Math.min(result.spo2<80?94:99,result.spo2+30)}%`);
- assert.equal(Number(await page.locator('[data-spo2-value]').textContent()),result.spo2,'trial offset must not change the health result');
+ assert.equal(await page.locator('[data-spo2-trial]').count(),0,'the trial controls are removed');
  assert.equal(result.cameraHidden,true,'camera source must not cover the measurement controls');
  assert.ok(result.spoken.some(text=>text.includes('Nhịp mạch ước tính')&&text.includes('oxy trong máu')),JSON.stringify(result));
  assert.equal(await page.locator('[data-research], [data-spo2-uncertainty], [data-camera-diagnostics]').count(),0);
@@ -54,7 +48,7 @@ try{
   document.querySelector('#camera-test').append(mountCameraPulse({post:async()=>({})}));
   window.stopPulseFixture=()=>{clearInterval(timer);stream.getTracks().forEach(item=>item.stop());};
  });
- assert.equal(await page.locator('[data-spo2-trial]').isVisible(),false,'trial controls are hidden outside manager mode');
+ assert.equal(await page.locator('[data-spo2-trial]').count(),0);
  await page.locator('[data-start]').click();
  await page.waitForFunction(()=>document.querySelector('.camera-pulse-status')?.textContent==='Đã lưu vào Sổ nhịp mạch.',null,{timeout:47000});
  assert.ok(Number(await page.locator('[data-spo2-value]').textContent())>=70,'a clear quadrant should recover RGB when the full-frame red signal cancels');

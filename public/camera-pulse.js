@@ -1,4 +1,4 @@
-import { extractRgbFeatures, estimateRgbSpO2, scoreRgbSpO2, trialPreviewPercent, spo2Feedback } from './spo2-research.js';
+import { extractRgbFeatures, estimateRgbSpO2, scoreRgbSpO2, spo2Feedback } from './spo2-research.js';
 
 const TARGET_SECONDS = 20;
 const MAX_SECONDS = 40;
@@ -180,7 +180,7 @@ export function stopCameraPulse() {
   active = null;
 }
 
-export function mountCameraPulse({ post, onMeasured, onResponse = () => {}, prepareSpeech = () => null, address = 'bạn', showCalibrationPreview = false }) {
+export function mountCameraPulse({ post, onMeasured, onResponse = () => {}, prepareSpeech = () => null, address = 'bạn' }) {
   stopCameraPulse();
   const card = document.createElement('section');
   card.className = 'panel health-card camera-pulse';
@@ -196,26 +196,12 @@ export function mountCameraPulse({ post, onMeasured, onResponse = () => {}, prep
       <section class="camera-result-panel" aria-label="Kết quả nhịp mạch"><h4>Nhịp mạch</h4><div class="camera-result-value"><strong data-bpm>—</strong><span>lần/phút</span></div><p class="camera-pulse-result" aria-live="polite"></p></section>
       <section class="camera-result-panel camera-result-spo2" aria-label="Mức oxy trong máu ước tính"><h4>Oxy trong máu</h4><div class="camera-result-value"><strong data-spo2-value>—</strong><span>%</span></div><p data-spo2-estimate role="status"></p></section>
     </div>
-    <details class="spo2-trial" data-spo2-trial hidden><summary>🧪 Thử mức bù trên điện thoại này</summary><p>Chỉ để so sánh sai lệch giữa các điện thoại. Số cộng thử không thay kết quả lưu, cảnh báo hay lời khuyên sức khỏe.</p><label>Mức cộng thử <input type="range" min="0" max="30" step="1" value="11" data-trial-offset><output data-trial-offset-label>+11 điểm</output></label><p>Mô hình gốc: <strong data-trial-raw>—</strong> · Sau cộng thử: <strong data-trial-adjusted>—</strong></p><p class="tiny">Giới hạn 99%; số gốc dưới 80 chỉ xem thử tối đa 94%. Đây không phải số SpO₂ đã hiệu chuẩn.</p></details>
     <p class="tiny">Nếu đau ngực, khó thở nặng, choáng nhiều hoặc ngất, hãy tìm cấp cứu bất kể số đo. Khung hình được xử lý trên thiết bị, không tải video lên máy chủ. Số đo được lưu vào sổ nhịp mạch; chỉ số đo và cách xưng hô được gửi cho dịch vụ AI khi bạn bấm “Giải thích”.</p>`;
   const video = card.querySelector('video'), status = card.querySelector('[role=status]'), result = card.querySelector('.camera-pulse-result');
   const results = card.querySelector('[data-results]'), bpmValue = card.querySelector('[data-bpm]');
   const spo2Value = card.querySelector('[data-spo2-value]'), spo2Status = card.querySelector('[data-spo2-estimate]');
   const startButton = card.querySelector('[data-start]'), stopButton = card.querySelector('[data-stop]'), explainButton = card.querySelector('[data-explain]');
   const readButton = card.querySelector('[data-read-result]');
-  const trial=card.querySelector('[data-spo2-trial]'),trialOffset=card.querySelector('[data-trial-offset]');
-  trial.hidden=!showCalibrationPreview;
-  trial.open=showCalibrationPreview;
-  try{const savedText=localStorage.getItem('spo2-trial-offset-v1');const saved=Number(savedText);if(savedText!==null&&Number.isInteger(saved)&&saved>=0&&saved<=30)trialOffset.value=String(saved);}catch{}
-  let trialScore=null;
-  const updateTrial=()=>{
-    const offset=Number(trialOffset.value);
-    card.querySelector('[data-trial-offset-label]').textContent=`+${offset} điểm`;
-    card.querySelector('[data-trial-raw]').textContent=trialScore===null?'—':`${Math.round(trialScore)}%`;
-    card.querySelector('[data-trial-adjusted]').textContent=trialScore===null?'—':`${trialPreviewPercent(trialScore,offset)}%`;
-  };
-  trialOffset.addEventListener('input',()=>{try{localStorage.setItem('spo2-trial-offset-v1',trialOffset.value);}catch{}updateTrial();});
-  updateTrial();
   let selectedCondition = 'rest';
   card.querySelectorAll('[data-pulse-condition]').forEach(button=>button.onclick=()=>{selectedCondition=button.dataset.pulseCondition;card.querySelectorAll('[data-pulse-condition]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));});
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 32;
@@ -247,7 +233,7 @@ export function mountCameraPulse({ post, onMeasured, onResponse = () => {}, prep
       status.textContent = 'Thiết bị hoặc trình duyệt chưa hỗ trợ đo bằng camera trên HTTPS.'; return;
     }
     responseAudio = prepareSpeech();
-    startButton.disabled = true; explainButton.hidden = true; readButton.hidden = true; spokenResult = ''; measurement = null; rgbFeatures = null; trialScore=null;updateTrial();result.textContent = ''; spo2Status.textContent = ''; results.hidden = true;
+    startButton.disabled = true; explainButton.hidden = true; readButton.hidden = true; spokenResult = ''; measurement = null; rgbFeatures = null; result.textContent = ''; spo2Status.textContent = ''; results.hidden = true;
     status.textContent = 'Đang xin quyền camera và bật flash…';
     const ticket = ++generation;
     let stream;
@@ -322,7 +308,6 @@ export function mountCameraPulse({ post, onMeasured, onResponse = () => {}, prep
             results.hidden = false; explainButton.hidden = false;
             results.scrollIntoView({block:'nearest'});
             rgbFeatures = rgb.features;
-            trialScore=rgb.score;updateTrial();
             spo2Value.textContent = rgb.value?.percent ?? '—';
             spo2Status.textContent = rgb.value
               ? spo2Feedback(rgb.value.percent, address)

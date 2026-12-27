@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { extractRgbFeatures, estimateRgbSpO2, scoreRgbSpO2, trialPreviewPercent, spo2Feedback } from '../public/spo2-research.js';
+import { extractRgbFeatures, estimateRgbSpO2, scoreRgbSpO2, spo2Feedback } from '../public/spo2-research.js';
 import { findRgbEstimate } from '../public/camera-pulse.js';
 
 const samples = [];
@@ -32,15 +32,11 @@ assert.ok(scoreRgbSpO2(center,model)>87&&scoreRgbSpO2(center,model)<89);
 const lowScore=Object.fromEntries(model.features.map((name,index)=>[name,index===3?model.min[index]:model.max[index]]));
 assert.ok(scoreRgbSpO2(lowScore,model)<70);
 assert.equal(estimateRgbSpO2(lowScore,model),null,'raw score below display range remains excluded from health result');
-assert.equal(trialPreviewPercent(65,25),90);
-assert.equal(trialPreviewPercent(79,30),94);
-assert.equal(trialPreviewPercent(83,11),94);
-assert.equal(trialPreviewPercent(91,30),99);
 const belowDisplay=[];
 for(let t=0;t<=20000;t+=50){const wave=2*Math.PI*75*t/60000;belowDisplay.push({t,r:170+8.5*Math.sin(wave),g:80+2.5*Math.sin(wave+.9),b:20});}
 const belowResult=findRgbEstimate(belowDisplay,model);
 assert.equal(belowResult.value,null);
-assert.ok(belowResult.score<70,'trial preview can inspect a raw model score below the health display range');
+assert.ok(belowResult.score<70,'the raw model score remains below the health display range');
 assert.equal(estimateRgbSpO2({...center, redAcDc: 1}, model), null);
 assert.equal(estimateRgbSpO2({...center, blueAcDc: 0}, model).percent,88);
 assert.ok(estimateRgbSpO2({...center, redGreenCorrelation: 1}, model), 'perfectly correlated RGB waves must remain measurable');
