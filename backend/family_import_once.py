@@ -10,7 +10,7 @@ from fastapi import Request
 from .core import PRODUCTION, ROOT, fail, now
 
 ARCHIVE = ROOT / 'seed' / 'four-families-2026.aesgcm'
-DIGEST = '1c0e9b9d775f31e43b4da598906fe16a5f714671ae572264c2e3ee577dc08b36'
+DIGEST = 'a57414bf450da16d2832a7e57a9221da9675d9d3a55a8bcda17e582f615f70f8'
 COUNTS = {
     'families': 4,
     'accounts': 10,
